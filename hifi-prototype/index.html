@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b100d">
+  <meta name="description" content="CalNexo — прототип дневника питания: фото блюда, проверка состава, подтверждение записи и статистика за неделю.">
+  <title>CalNexo · Прототип</title>
+  <!-- Приложение общее с explainer: код и стили лежат в ../explainer/ -->
+  <link rel="stylesheet" href="../explainer/calnexo-app.css">
+  <style>
+    :root{--bg:#0b100d;--line:rgba(230,245,235,.12);--text:#f2f5f0;--muted:#a9b5ad;--subtle:#7f8c84;--accent:#b9ef7a;--accent-2:#7fd6a4;--ink:#13240f;color-scheme:dark;
+      font-family:Inter,-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;color:var(--text);background:var(--bg);-webkit-font-smoothing:antialiased}
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100svh;background:radial-gradient(60vw 50vw at 90% -10%,rgba(185,239,122,.13),transparent 60%),radial-gradient(50vw 40vw at -10% 110%,rgba(127,214,164,.10),transparent 60%),var(--bg)}
+    button,input,select{font:inherit;color:inherit}
+    button{cursor:pointer}
+    :focus-visible{outline:3px solid var(--accent);outline-offset:3px;border-radius:10px}
+    .page{min-height:100svh;max-width:1180px;margin:0 auto;padding:24px clamp(18px,4vw,56px);display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:clamp(32px,6vw,96px)}
+    .brand{display:flex;align-items:center;gap:10px;font-weight:750;letter-spacing:-.03em;font-size:17px;margin-bottom:36px}
+    .brandmark{width:30px;height:30px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent-2));color:var(--ink);display:grid;place-items:center;font-weight:800}
+    .eyebrow{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);font-weight:700;margin:0 0 16px}
+    h1{font-size:clamp(32px,4vw,52px);line-height:1.05;letter-spacing:-.045em;margin:0 0 18px;font-weight:750}
+    .lead{font-size:18px;line-height:1.55;color:#d3dcd4;margin:0 0 26px;max-width:520px}
+    .steps{list-style:none;margin:0 0 26px;padding:0;display:grid;gap:10px;max-width:520px;counter-reset:s}
+    .steps li{counter-increment:s;display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:16px;background:rgba(255,255,255,.055);border:1px solid var(--line);font-size:15px;color:#dfe6df}
+    .steps li::before{content:counter(s);flex:none;width:26px;height:26px;border-radius:9px;display:grid;place-items:center;font-size:12px;font-weight:800;background:var(--accent);color:var(--ink)}
+    .note{font-size:13px;line-height:1.5;color:var(--subtle);max-width:520px;margin:0 0 22px}
+    .links{display:flex;gap:10px;flex-wrap:wrap}
+    .btn{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line);color:var(--text);text-decoration:none;font-size:14px;background:rgba(255,255,255,.055)}
+    .btn.primary{background:var(--accent);color:var(--ink);border-color:transparent;font-weight:750}
+    .app{display:flex;justify-content:center}
+    @media (max-width:900px){.page{grid-template-columns:1fr;justify-items:center}.intro{max-width:560px}}
+    @media (max-width:520px){.page{display:block;padding:0}.intro{display:none}}
+  </style>
+</head>
+<body class="is-standalone">
+  <main class="page">
+    <section class="intro" aria-labelledby="title">
+      <div class="brand"><span class="brandmark" aria-hidden="true">c</span><span>calnexo</span></div>
+      <p class="eyebrow">Hi-Fi прототип</p>
+      <h1 id="title">Дневник питания с проверяемой оценкой по фото</h1>
+      <p class="lead">Попробуйте сценарий первого релиза: от фото до записи в дневнике. Последнее слово всегда за вами.</p>
+      <ol class="steps">
+        <li>Сфотографируйте блюдо или возьмите пример</li>
+        <li>Проверьте черновик: граммы, лишние и недостающие ингредиенты</li>
+        <li>Подтвердите сохранение — запись будет отмечена «≈ примерно»</li>
+      </ol>
+      <p class="note">Данные синтетические, AI и пищевой справочник не подключены. Фото не покидает браузер. Записи хранятся только в этом браузере.</p>
+      <div class="links"><a class="btn primary" href="../explainer/">Как это работает</a></div>
+    </section>
+    <div class="app" id="app"></div>
+  </main>
+  <script src="../explainer/app-demo.js"></script>
+  <script>
+    const root = document.getElementById('app');
+    root.innerHTML = window.CALNEXO_APP.markup();
+    window.CALNEXO_APP.attach(root, 'diary', { storageKey: 'calnexo.app.v2' });
+  </script>
+</body>
+</html>
