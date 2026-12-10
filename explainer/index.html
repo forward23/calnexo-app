@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b100d">
+  <meta name="description" content="CalNexo — помощник для дневника питания: сфотографируйте домашнее блюдо, проверьте черновик состава, калорий и белка и подтвердите запись.">
+  <title>CalNexo — как это работает</title>
+  <link rel="stylesheet" href="./calnexo-app.css">
+  <style>
+    :root{
+      --bg:#0b100d;--bg2:#111915;--card:rgba(255,255,255,.055);--card-strong:rgba(255,255,255,.09);
+      --line:rgba(230,245,235,.12);--text:#f2f5f0;--muted:#a9b5ad;--subtle:#7f8c84;
+      --accent:#b9ef7a;--accent-2:#7fd6a4;--ink:#13240f;--warn:#ffc26b;--danger:#ff8f7a;
+      --r:24px;color-scheme:dark;
+      font-family:Inter,-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;
+      color:var(--text);background:var(--bg);font-synthesis:none;-webkit-font-smoothing:antialiased;
+    }
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{margin:0;background:
+      radial-gradient(60vw 50vw at 90% -10%,rgba(185,239,122,.13),transparent 60%),
+      radial-gradient(50vw 40vw at -10% 110%,rgba(127,214,164,.10),transparent 60%),var(--bg);overflow-x:hidden}
+    button,input,select{font:inherit;color:inherit}
+    button{cursor:pointer}
+    :focus-visible{outline:3px solid var(--accent);outline-offset:3px;border-radius:10px}
+    .visually-hidden{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+    a{color:var(--accent)}
+
+    /* ---------- Слайды ---------- */
+    .stage{min-height:100vh;min-height:100svh;display:flex;flex-direction:column;padding:20px clamp(18px,4vw,64px) 18px;max-width:1440px;margin:0 auto}
+    .topbar{display:flex;align-items:center;justify-content:space-between;gap:16px}
+    .brand{display:flex;align-items:center;gap:10px;font-weight:750;letter-spacing:-.03em;font-size:17px}
+    .brandmark{width:30px;height:30px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent-2));color:var(--ink);display:grid;place-items:center;font-weight:800}
+    .top-links{display:flex;gap:8px;align-items:center}
+    .pill-link{display:inline-flex;align-items:center;min-height:38px;padding:0 14px;border-radius:999px;border:1px solid var(--line);color:var(--text);text-decoration:none;font-size:13px;background:var(--card)}
+    .pill-link:hover{background:var(--card-strong)}
+    .progress{height:3px;border-radius:9px;background:var(--line);margin-top:16px;overflow:hidden}
+    .progress i{display:block;height:100%;background:linear-gradient(90deg,var(--accent-2),var(--accent));transition:width .35s ease}
+
+    .slide{flex:1;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(320px,.95fr);align-items:center;gap:clamp(28px,5vw,80px);padding:clamp(28px,5vh,56px) 0}
+    .slide.enter .copy,.slide.enter .visual{animation:rise .45s cubic-bezier(.2,.7,.2,1) both}
+    .slide.enter .visual{animation-delay:.06s}
+    .eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);font-weight:700;margin:0 0 18px}
+    .copy h1{font-size:clamp(34px,4.6vw,64px);line-height:1.04;letter-spacing:-.045em;margin:0 0 20px;font-weight:750;text-wrap:balance}
+    .lead{font-size:clamp(17px,1.6vw,21px);line-height:1.5;color:#d3dcd4;max-width:620px;margin:0 0 26px}
+    .points{list-style:none;padding:0;margin:0;display:grid;gap:10px;max-width:620px}
+    .points li{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:16px;background:var(--card);border:1px solid var(--line);color:#dfe6df;font-size:15px;line-height:1.4}
+    .points li::before{content:"";flex:none;width:8px;height:8px;margin-top:.45em;border-radius:3px;background:var(--accent)}
+
+    .visual{display:flex;justify-content:center;align-items:center;min-width:0}
+    .panel{width:100%;max-width:520px;background:linear-gradient(160deg,rgba(255,255,255,.08),rgba(255,255,255,.025));border:1px solid var(--line);border-radius:30px;padding:clamp(18px,2.4vw,28px);box-shadow:0 30px 80px rgba(0,0,0,.35)}
+    .panel-title{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--subtle);margin:0 0 16px;font-weight:700}
+
+    /* Проблема: сравнение */
+    .compare{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .compare-col{border-radius:20px;padding:16px;background:rgba(0,0,0,.18);border:1px solid var(--line)}
+    .compare-col.good{background:rgba(185,239,122,.08);border-color:rgba(185,239,122,.35)}
+    .compare-col h3{margin:0 0 12px;font-size:14px;letter-spacing:-.01em}
+    .compare-col ol{margin:0;padding:0;list-style:none;display:grid;gap:8px;counter-reset:s}
+    .compare-col li{counter-increment:s;display:flex;gap:9px;align-items:center;font-size:13px;color:var(--muted)}
+    .compare-col li::before{content:counter(s);flex:none;width:22px;height:22px;border-radius:8px;display:grid;place-items:center;font-size:11px;font-weight:800;background:rgba(255,255,255,.08);color:var(--text)}
+    .compare-col.good li::before{background:var(--accent);color:var(--ink)}
+    .compare-foot{margin:14px 0 0;font-size:12px;color:var(--subtle);line-height:1.45}
+
+    /* Исследование */
+    .stat-list{display:grid;gap:12px}
+    .stat{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;align-items:center;padding:16px;border-radius:20px;background:rgba(0,0,0,.18);border:1px solid var(--line)}
+    .stat strong{grid-row:span 2;font-size:40px;letter-spacing:-.05em;line-height:1;color:var(--accent);min-width:74px}
+    .stat strong small{font-size:18px;color:var(--muted);letter-spacing:0}
+    .stat span{font-size:14px;color:#dfe6df;line-height:1.35}
+    .dotsbar{display:flex;gap:5px}
+    .dotsbar i{width:14px;height:14px;border-radius:5px;background:rgba(255,255,255,.12)}
+    .dotsbar i.on{background:var(--accent)}
+    .stat.muted strong{color:var(--muted)}
+    .stat.muted .dotsbar i.on{background:var(--muted)}
+
+    /* Правила */
+    .rules{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .rule{padding:16px;border-radius:20px;background:rgba(0,0,0,.18);border:1px solid var(--line)}
+    .rule .ic{width:34px;height:34px;border-radius:12px;display:grid;place-items:center;background:rgba(185,239,122,.14);color:var(--accent);font-weight:800;margin-bottom:10px}
+    .rule h3{margin:0 0 6px;font-size:15px}
+    .rule p{margin:0;font-size:13px;color:var(--muted);line-height:1.45}
+    .rule code{font-family:inherit;padding:1px 7px;border-radius:7px;background:rgba(255,255,255,.1);color:var(--text)}
+
+    /* Метрики */
+    .gauges{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+    .gauge{text-align:center;padding:16px 10px;border-radius:20px;background:rgba(0,0,0,.18);border:1px solid var(--line)}
+    .ring{--p:60;width:92px;aspect-ratio:1;margin:0 auto 10px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--accent) calc(var(--p)*1%),rgba(255,255,255,.09) 0)}
+    .ring b{width:74px;aspect-ratio:1;border-radius:50%;background:#141c17;display:grid;place-items:center;font-size:19px;letter-spacing:-.03em}
+    .gauge span{font-size:13px;color:#dfe6df;display:block;font-weight:650}
+    .gauge small{font-size:11px;color:var(--subtle);display:block;margin-top:4px;line-height:1.35}
+    .metric-extra{margin-top:12px;padding:14px 16px;border-radius:18px;border:1px dashed var(--line);font-size:13px;color:var(--muted);line-height:1.45}
+    .metric-extra b{color:var(--text)}
+
+    /* Дальше */
+    .timeline{list-style:none;margin:0;padding:0;display:grid;gap:0}
+    .timeline li{position:relative;display:grid;grid-template-columns:36px 1fr;gap:14px;padding-bottom:18px}
+    .timeline li:last-child{padding-bottom:0}
+    .timeline li::after{content:"";position:absolute;left:17px;top:38px;bottom:2px;width:2px;background:var(--line)}
+    .timeline li:last-child::after{display:none}
+    .timeline .n{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;font-weight:800;background:rgba(255,255,255,.08)}
+    .timeline li.now .n{background:var(--accent);color:var(--ink)}
+    .timeline strong{display:block;font-size:15px;margin:7px 0 3px}
+    .timeline small{color:var(--muted);font-size:13px;line-height:1.4}
+
+    /* ---------- Низ слайдов ---------- */
+    .bottom{display:flex;align-items:center;justify-content:space-between;gap:16px;border-top:1px solid var(--line);padding-top:14px}
+    .source{font-size:11.5px;color:var(--subtle);line-height:1.4;max-width:50%}
+    .nav{display:flex;align-items:center;gap:8px}
+    .iconbtn,.playbtn,.voicebtn{white-space:nowrap;border:1px solid var(--line);background:var(--card);border-radius:999px;min-height:42px;padding:0 15px}
+    .iconbtn{width:42px;padding:0;font-size:18px}
+    .iconbtn:disabled{opacity:.35;cursor:default}
+    .playbtn{background:var(--accent);color:var(--ink);border-color:transparent;font-weight:750;display:inline-flex;align-items:center;gap:8px}
+    .voicebtn[aria-pressed="true"]{border-color:rgba(185,239,122,.5);color:var(--accent)}
+    .dots{display:flex;gap:6px;margin:0 6px}
+    .dot{border:0;width:8px;height:8px;border-radius:99px;background:#46514b;padding:0;transition:width .25s,background .25s}
+    .dot[aria-current="true"]{width:24px;background:var(--accent)}
+    .counter{color:var(--muted);font-size:12px;min-width:38px;text-align:right;font-variant-numeric:tabular-nums}
+
+    /* ---------- Коротко о продукте ---------- */
+    .about{padding:80px clamp(18px,4vw,64px) 88px;border-top:1px solid var(--line);background:linear-gradient(180deg,rgba(255,255,255,.02),transparent 40%)}
+    .about-inner{max-width:1180px;margin:0 auto}
+    .about h2{font-size:clamp(30px,4vw,48px);line-height:1.06;letter-spacing:-.045em;margin:0 0 14px;max-width:820px}
+    .about-intro{font-size:18px;line-height:1.55;color:var(--muted);max-width:760px;margin:0 0 34px}
+    .trio{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+    .tcard{padding:24px;border-radius:var(--r);background:var(--card);border:1px solid var(--line)}
+    .tcard .ic{width:40px;height:40px;border-radius:14px;display:grid;place-items:center;background:rgba(185,239,122,.14);color:var(--accent);font-size:18px;margin-bottom:14px}
+    .tcard h3{margin:0 0 8px;font-size:18px;letter-spacing:-.02em}
+    .tcard p{margin:0;color:var(--muted);line-height:1.55;font-size:15px}
+    .tcard.no .ic{background:rgba(255,143,122,.12);color:var(--danger)}
+    .status-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+    .status-card{padding:22px 24px;border-radius:var(--r);border:1px solid var(--line)}
+    .status-card h3{margin:0 0 12px;font-size:16px}
+    .status-card ul{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+    .status-card li{display:flex;gap:10px;color:var(--muted);font-size:14.5px;line-height:1.45}
+    .status-card.ok li::before{content:"✓";color:var(--accent);font-weight:800}
+    .status-card.todo li::before{content:"○";color:var(--warn);font-weight:800}
+    .faq{margin-top:40px}
+    .faq h2{font-size:clamp(24px,3vw,34px)}
+    .faq details{border-bottom:1px solid var(--line)}
+    .faq summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:18px 4px;font-size:17px;font-weight:650}
+    .faq summary::-webkit-details-marker{display:none}
+    .faq summary::after{content:"+";flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--card);font-size:18px;color:var(--accent);transition:transform .2s}
+    .faq details[open] summary::after{transform:rotate(45deg)}
+    .faq details p{margin:0 4px 18px;color:var(--muted);line-height:1.6;max-width:820px}
+    .cta-band{margin-top:40px;display:flex;align-items:center;justify-content:space-between;gap:20px;padding:26px 28px;border-radius:28px;background:linear-gradient(120deg,rgba(185,239,122,.16),rgba(127,214,164,.08));border:1px solid rgba(185,239,122,.3)}
+    .cta-band strong{display:block;font-size:20px;letter-spacing:-.02em;margin-bottom:4px}
+    .cta-band span{color:var(--muted);font-size:14px}
+    .cta-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 22px;border-radius:999px;background:var(--accent);color:var(--ink);text-decoration:none;font-weight:750;white-space:nowrap}
+    .sources{margin-top:18px;font-size:12px;color:var(--subtle)}
+
+    @keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+
+    @media (max-width:900px){
+      .slide{grid-template-columns:1fr;gap:28px}
+      .bottom{flex-wrap:wrap;position:sticky;bottom:0;z-index:5;margin:0 calc(-1 * clamp(18px,4vw,64px));padding:10px clamp(18px,4vw,64px) calc(10px + env(safe-area-inset-bottom));background:rgba(11,16,13,.86);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+      .source{max-width:100%;width:100%;order:2;font-size:11px}
+      .nav{width:100%;justify-content:space-between}
+      .trio,.status-grid{grid-template-columns:1fr}
+      .cta-band{flex-direction:column;align-items:flex-start}
+      .top-links .pill-link.secondary{display:none}
+    }
+    @media (max-width:520px){
+      .copy h1{font-size:32px}
+      .points li{font-size:14px}
+      .compare,.rules{grid-template-columns:1fr}
+      .gauges{grid-template-columns:1fr}
+      .gauge{display:grid;grid-template-columns:auto 1fr;text-align:left;gap:0 14px;align-items:center}
+      .ring{grid-row:span 2;width:72px;margin:0}
+      .ring b{width:56px;font-size:15px}
+      .phone-shell{min-height:540px}
+      .dots{gap:4px;margin:0}
+      .dot{width:6px;height:6px}
+      .dot[aria-current="true"]{width:16px}
+      .voicebtn,.playbtn{padding:0 11px;font-size:13px}
+      .iconbtn{width:38px;min-height:38px}
+      .counter{display:none}
+      .about{padding:56px 18px}
+    }
+    @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+  </style>
+</head>
+<body>
+  <main class="stage" aria-label="Explainer CalNexo">
+    <header class="topbar">
+      <div class="brand"><span class="brandmark" aria-hidden="true">c</span><span>calnexo</span></div>
+      <nav class="top-links" aria-label="Ссылки">
+        <a class="pill-link secondary" href="#about">Коротко о продукте</a>
+        <a class="pill-link" href="../hifi-prototype/">Прототип →</a>
+      </nav>
+    </header>
+    <div class="progress" aria-hidden="true"><i id="progress"></i></div>
+
+    <section id="slide" class="slide" aria-roledescription="слайд"></section>
+
+    <footer class="bottom">
+      <div id="source" class="source"></div>
+      <div class="nav" aria-label="Управление презентацией">
+        <button id="prev" class="iconbtn" aria-label="Предыдущий слайд">‹</button>
+        <div id="dots" class="dots" role="group" aria-label="Выбрать слайд"></div>
+        <span id="counter" class="counter"></span>
+        <button id="next" class="iconbtn" aria-label="Следующий слайд">›</button>
+        <button id="voice" class="voicebtn" aria-pressed="true">Голос: вкл</button>
+        <button id="play" class="playbtn" aria-pressed="false"><span aria-hidden="true">▶</span><span>Слушать</span></button>
+      </div>
+      <span id="status" class="visually-hidden" role="status" aria-live="polite"></span>
+    </footer>
+  </main>
+
+  <section class="about" id="about" aria-labelledby="about-title">
+    <div class="about-inner">
+      <p class="eyebrow">Коротко о продукте</p>
+      <h2 id="about-title">Дневник питания, в который не лень записывать новые блюда</h2>
+      <p class="about-intro">CalNexo превращает фото домашней тарелки в черновик записи: ингредиенты, калории и белок. Вы проверяете, поправляете и сохраняете. Решение всегда остаётся за вами.</p>
+
+      <div class="trio">
+        <article class="tcard"><div class="ic" aria-hidden="true">◎</div><h3>Для кого</h3><p>Для людей, которые уже ведут дневник калорий и готовят дома, — и бросают запись, когда блюдо новое, а рецепт и порция неизвестны.</p></article>
+        <article class="tcard"><div class="ic" aria-hidden="true">✦</div><h3>Что делает</h3><p>Предлагает черновик состава по фото, показывает, где AI не уверен, и даёт поправить граммы или убрать лишнее перед сохранением.</p></article>
+        <article class="tcard no"><div class="ic" aria-hidden="true">✕</div><h3>Чего не делает</h3><p>Не сохраняет запись сам, не выдаёт оценку за точное измерение, не подменяет неизвестное нулём и не даёт медицинских советов.</p></article>
+      </div>
+
+      <div class="status-grid">
+        <div class="status-card ok"><h3>Что уже есть</h3><ul><li>Исследование: 8 интервью и опрос по функциям</li><li>Требования к первому релизу и бэклог</li><li>Кликабельный прототип на синтетических данных</li></ul></div>
+        <div class="status-card todo"><h3>Чего ещё нет</h3><ul><li>Подключённого AI-сервиса и пищевого справочника</li><li>Проверки точности на независимой выборке фото</li><li>Данных о том, экономит ли продукт время на практике</li></ul></div>
+      </div>
+
+      <div class="faq">
+        <h2>Частые вопросы</h2>
+        <details><summary>Насколько точна оценка по фото?</summary><p>Пока неизвестно — точность ещё не проверяли. Поэтому каждая оценка помечена как приблизительная, а у ингредиентов видно, насколько AI уверен. Перед пилотом оценку проверят на 30 фото с заранее известным составом; условие старта — ни одной критической ошибки, например сохранения неверного ингредиента без предупреждения.</p></details>
+        <details><summary>Что будет, если фото плохое или AI не отвечает?</summary><p>Приложение прямо скажет, что случилось, сохранит фото в черновике и предложит повторить попытку или ввести блюдо вручную. Можно и просто отменить запись — ничего не сохранится.</p></details>
+        <details><summary>Почему только калории и белок?</summary><p>Именно их чаще всего называли участники интервью, которые следят за весом или питанием под тренировки. Нужны ли жиры и углеводы — открытый вопрос, который мы проверим в пилоте.</p></details>
+        <details><summary>А еда в ресторане?</summary><p>Оценку ресторанной порции по фото большинство опрошенных (7 из 8) назвали безразличной. Поэтому первый релиз сфокусирован на домашней еде, а рестораны — во втором релизе.</p></details>
+        <details><summary>Куда уходит моё фото?</summary><p>В этом демо и прототипе — никуда: фото не покидает браузер, а разбор синтетический. Для реального продукта источник, назначение и правила хранения фото нужно согласовать до подключения AI-сервиса.</p></details>
+        <details><summary>Сколько это будет стоить?</summary><p>Пока не решено. Финансовая модель рассматривает подписку, но цена, бесплатный лимит и готовность платить — гипотезы, которые ещё предстоит проверить.</p></details>
+      </div>
+
+      <div class="cta-band">
+        <div><strong>Посмотрите полный прототип</strong><span>Дневник, добавление блюда и недельная статистика. Данные синтетические, AI не подключён.</span></div>
+        <a class="cta-btn" href="../hifi-prototype/">Открыть прототип <span aria-hidden="true">→</span></a>
+      </div>
+      <p class="sources">Источники: PRD.md · research_notes.md · kano_results.csv · backlog.md · screen_flow.md</p>
+    </div>
+  </section>
+
+  <script src="./slides-content.js"></script>
+  <script src="./speech.js"></script>
+  <script src="./app-demo.js"></script>
+  <script>
+    (() => {
+      const slides = window.CALNEXO_SLIDES, speech = window.CALNEXO_SPEECH, app = window.CALNEXO_APP;
+      const root = document.getElementById('slide'), dots = document.getElementById('dots');
+      const source = document.getElementById('source'), counter = document.getElementById('counter');
+      const status = document.getElementById('status'), play = document.getElementById('play');
+      const prev = document.getElementById('prev'), next = document.getElementById('next');
+      const progress = document.getElementById('progress');
+      let index = 0, running = false, voiceEnabled = true;
+      const esc = (s) => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+      const dotsRow = (on, total = 8) => `<span class="dotsbar" aria-hidden="true">${Array.from({length: total}, (_, i) => `<i class="${i < on ? 'on' : ''}"></i>`).join('')}</span>`;
+
+      function visual(s) {
+        if (s.kind === 'app') return `<div class="phone-wrap">${app.markup()}<p class="phone-hint">Демо на синтетических данных. Нажмите «＋», поменяйте граммы или сымитируйте сбой.</p></div>`;
+        if (s.kind === 'problem') return `<div class="panel"><p class="panel-title">Записать новое домашнее блюдо</p><div class="compare">
+          <div class="compare-col"><h3>Сейчас, вручную</h3><ol><li>Вспомнить ингредиенты</li><li>Взвесить каждый</li><li>Собрать рецепт</li><li>Посчитать порции</li><li>Найти свою долю</li></ol></div>
+          <div class="compare-col good"><h3>С CalNexo</h3><ol><li>Сфотографировать</li><li>Проверить черновик</li><li>Подтвердить</li></ol></div></div>
+          <p class="compare-foot">Сокращение усилий — гипотеза. Её проверим в пилоте, сравнив с привычным способом тех же людей.</p></div>`;
+        if (s.kind === 'research') return `<div class="panel"><p class="panel-title">8 интервью · опрос по функциям</p><div class="stat-list">
+          <div class="stat"><strong>6<small>/8</small></strong><span>хотят оценку блюда по фото</span>${dotsRow(6)}</div>
+          <div class="stat"><strong>6<small>/8</small></strong><span>хотят видеть состав и править его</span>${dotsRow(6)}</div>
+          <div class="stat muted"><strong>7<small>/8</small></strong><span>безразличны к ресторанной порции</span>${dotsRow(7)}</div></div>
+          <p class="compare-foot">Небольшая качественная выборка: помогает выбрать фокус, но не оценивает рынок.</p></div>`;
+        if (s.kind === 'rules') return `<div class="panel"><p class="panel-title">Правила AI в первом релизе</p><div class="rules">
+          <div class="rule"><div class="ic" aria-hidden="true">✓</div><h3>Только с вашего «да»</h3><p>Запись попадает в дневник после явного подтверждения.</p></div>
+          <div class="rule"><div class="ic" aria-hidden="true">≈</div><h3>Видно приблизительность</h3><p>Оценка помечена <code>≈ примерно</code>, у ингредиентов — уверенность.</p></div>
+          <div class="rule"><div class="ic" aria-hidden="true">—</div><h3>Нет данных ≠ 0</h3><p>Неизвестные калории показываются как <code>—</code> и не занижают сумму.</p></div>
+          <div class="rule"><div class="ic" aria-hidden="true">↻</div><h3>Есть запасной путь</h3><p>Сбой или плохое фото — повторить или ввести вручную.</p></div></div></div>`;
+        if (s.kind === 'metrics') return `<div class="panel"><p class="panel-title">Цели пилота из PRD</p><div class="gauges">
+          <div class="gauge"><div class="ring" style="--p:60"><b>≥60%</b></div><span>сохраняют</span><small>фото доходят до записи</small></div>
+          <div class="gauge"><div class="ring" style="--p:40"><b>≤2 мин</b></div><span>быстро</span><small>от фото до записи</small></div>
+          <div class="gauge"><div class="ring" style="--p:70"><b>≥70%</b></div><span>понятно</span><small>участников доверяют</small></div></div>
+          <p class="metric-extra"><b>Привычка:</b> цель — в среднем ≥ 4,9 открытия приложения в день к 8-й неделе. Исходный уровень измерим в первые 7 дней пилота.</p></div>`;
+        if (s.kind === 'next') return `<div class="panel"><p class="panel-title">План до решения о развитии</p><ol class="timeline">
+          <li class="now"><span class="n">1</span><span><strong>Выбрать AI и пищевые данные</strong><small>Провайдеры и правила хранения фото пока не согласованы</small></span></li>
+          <li><span class="n">2</span><span><strong>Проверить на 30 фото</strong><small>Эталонный состав, ноль критических ошибок</small></span></li>
+          <li><span class="n">3</span><span><strong>Пилот 8 недель</strong><small>Неделя ручного ввода, затем фото-сценарий</small></span></li>
+          <li><span class="n">4</span><span><strong>Решение</strong><small>Развивать, доработать или остановить</small></span></li></ol></div>`;
+        return '';
+      }
+
+      function render() {
+        const s = slides[index];
+        root.classList.remove('enter'); void root.offsetWidth; root.classList.add('enter');
+        root.setAttribute('aria-label', `Слайд ${index + 1} из ${slides.length}: ${s.section}`);
+        root.innerHTML = `<div class="copy"><p class="eyebrow">${esc(s.section)}</p><h1>${esc(s.title)}</h1><p class="lead">${esc(s.body)}</p><ul class="points">${s.bullets.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div><div class="visual">${visual(s)}</div>`;
+        if (s.kind === 'app') app.attach(root, s.screen);
+        source.textContent = `Источник: ${s.source}`;
+        counter.textContent = `${String(index + 1).padStart(2, '0')} / ${String(slides.length).padStart(2, '0')}`;
+        progress.style.width = `${((index + 1) / slides.length) * 100}%`;
+        prev.disabled = index === 0; next.disabled = index === slides.length - 1;
+        [...dots.children].forEach((d, i) => d.setAttribute('aria-current', String(i === index)));
+      }
+
+      slides.forEach((s, i) => { const b = document.createElement('button'); b.className = 'dot'; b.setAttribute('aria-label', `Слайд ${i + 1}: ${s.section}`); b.addEventListener('click', () => go(i)); dots.append(b); });
+
+      // Озвучка: сначала локальная запись, если её нет — системный синтезатор.
+      const audio = new Audio(); audio.preload = 'auto';
+      let playToken = 0;
+      function stopSpeech() { playToken++; audio.pause(); audio.removeAttribute('src'); if ('speechSynthesis' in window) speechSynthesis.cancel(); }
+      function advance() { if (!running) return; if (index < slides.length - 1) { index++; render(); speakCurrent(); } else { running = false; updatePlay(); status.textContent = 'Показ завершён.'; } }
+      function updatePlay() { play.innerHTML = running ? '<span aria-hidden="true">■</span><span>Стоп</span>' : '<span aria-hidden="true">▶</span><span>Слушать</span>'; play.setAttribute('aria-pressed', String(running)); }
+      function speakCurrent() {
+        if (!running) return;
+        stopSpeech();
+        if (!voiceEnabled) { status.textContent = 'Голос выключен.'; return; }
+        const token = playToken;
+        audio.onended = () => { if (token === playToken) advance(); };
+        let fellBack = false;
+        const fallback = () => { if (token !== playToken || fellBack) return; fellBack = true; speakWithSynth(); };
+        audio.onerror = fallback;
+        audio.src = `./assets/slide-${index + 1}.wav`;
+        audio.play().catch(fallback);
+      }
+      function speakWithSynth() {
+        audio.onended = audio.onerror = null; audio.removeAttribute('src');
+        if (!running) return;
+        if (!('speechSynthesis' in window)) { running = false; updatePlay(); status.textContent = 'Озвучка в этом браузере недоступна.'; return; }
+        const u = new SpeechSynthesisUtterance(speech[index].text);
+        u.lang = 'ru-RU'; u.rate = .98;
+        const ru = speechSynthesis.getVoices().find(v => /^ru(-|$)/i.test(v.lang)); if (ru) u.voice = ru;
+        u.onend = advance;
+        u.onerror = (e) => { if (e.error !== 'canceled' && e.error !== 'interrupted') { running = false; updatePlay(); status.textContent = 'Озвучка остановилась. Можно продолжить с этого слайда.'; } };
+        speechSynthesis.speak(u);
+      }
+      function go(n) {
+        index = Math.max(0, Math.min(slides.length - 1, n));
+        render();
+        status.textContent = `Слайд ${index + 1} из ${slides.length}: ${slides[index].title}`;
+        if (running) speakCurrent(); else stopSpeech();
+      }
+
+      prev.addEventListener('click', () => go(index - 1));
+      next.addEventListener('click', () => go(index + 1));
+      play.addEventListener('click', () => { if (running) { running = false; stopSpeech(); status.textContent = `Показ остановлен на слайде ${index + 1}.`; } else { running = true; speakCurrent(); } updatePlay(); });
+      document.getElementById('voice').addEventListener('click', e => {
+        voiceEnabled = !voiceEnabled;
+        e.currentTarget.textContent = voiceEnabled ? 'Голос: вкл' : 'Голос: выкл';
+        e.currentTarget.setAttribute('aria-pressed', String(voiceEnabled));
+        if (running) { if (voiceEnabled) speakCurrent(); else { stopSpeech(); running = false; updatePlay(); status.textContent = 'Голос выключен, показ остановлен.'; } }
+      });
+      document.addEventListener('keydown', e => {
+        if (e.altKey || e.ctrlKey || e.metaKey) return;
+        const t = e.target;
+        if (t.closest && (t.closest('[data-app]') || t.closest('.about'))) return;
+        if (['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName)) return;
+        if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); go(index + 1); }
+        else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); go(index - 1); }
+        else if (e.key === 'Home') { e.preventDefault(); go(0); }
+        else if (e.key === 'End') { e.preventDefault(); go(slides.length - 1); }
+        else if (e.code === 'Space' && t.tagName !== 'BUTTON' && t.tagName !== 'A') { e.preventDefault(); play.click(); }
+      });
+      render();
+    })();
+  </script>
+</body>
+</html>
